@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rival Web Driver</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;background:#0b0d12;color:#e8ebf2;min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 28px;border-bottom:1px solid #1e2433;background:#0e1119}
+.logo{font-weight:800;letter-spacing:.14em}.logo span{color:#ff5a1f}.badge{font-size:12px;color:#9aa6bd;border:1px solid #2a3348;border-radius:999px;padding:5px 10px}
+main{max-width:1080px;margin:0 auto;padding:36px 22px 60px}
+.hero{text-align:center;padding:44px 20px 30px}.mouse{width:150px;height:220px;margin:0 auto 26px;border:2px solid #39445e;border-radius:76px 76px 64px 64px;position:relative;background:linear-gradient(180deg,#171c29,#10141f);box-shadow:0 24px 60px #0009,inset 0 0 0 8px #0b0d12}
+.mouse:before{content:"";position:absolute;left:50%;top:0;width:2px;height:82px;background:#39445e}.wheel{position:absolute;left:50%;top:28px;width:16px;height:44px;transform:translateX(-50%);border-radius:9px;background:#232b3f;border:1px solid #46536f}
+.strip{position:absolute;left:50%;bottom:34px;width:54px;height:7px;transform:translateX(-50%);border-radius:99px;background:#2a3348}.connected .strip{background:linear-gradient(90deg,#ff2d2d,#ffb020,#35e065,#2d9bff);box-shadow:0 0 22px #2d9bff88}
+h1{font-size:34px;margin:0 0 10px}.sub{color:#9aa6bd;line-height:1.6;max-width:680px;margin:0 auto 26px}
+button{background:#ff5a1f;color:white;border:0;border-radius:12px;padding:14px 26px;font-size:16px;font-weight:700;cursor:pointer}button:hover{background:#ff6c38}button:disabled{background:#39445e;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:28px}.card{background:#121724;border:1px solid #232c42;border-radius:18px;padding:20px}.card h2{font-size:15px;margin:0 0 14px;color:#c8d2e6;letter-spacing:.06em;text-transform:uppercase}
+.row{display:flex;justify-content:space-between;gap:18px;padding:9px 0;border-bottom:1px solid #1d2538}.row:last-child{border:0}.k{color:#8f9bb3}.v{font-weight:650;text-align:right;word-break:break-word}.ok{color:#43e08a}.warn{color:#ffb020}.bad{color:#ff6473}
+pre{white-space:pre-wrap;word-break:break-word;background:#090c12;border:1px solid #1d2538;border-radius:14px;padding:16px;color:#b9c6dc;max-height:360px;overflow:auto;font-size:12.5px;line-height:1.55}
+.note{color:#8f9bb3;font-size:13.5px;line-height:1.65}.hidden{display:none}
+</style></head><body>
+<header><div class="logo">RIVAL<span>DRIVER</span></div><div class="badge">Phase 1 · Detect only · No writes</div></header>
+<main>
+<section class="hero" id="hero">
+<div class="mouse"><div class="wheel"></div><div class="strip"></div></div>
+<h1 id="title">Please connect device</h1>
+<p class="sub" id="subtitle">Rival 105 / Rival 3 via USB cable. WebHID needs desktop Chrome or Edge. Bluetooth and Android 16 are not supported.</p>
+<button id="connect">Connect mouse</button>
+<p class="note" id="support"></p>
+</section>
+<section class="grid">
+<div class="card"><h2>Detection</h2><div id="detect"><div class="row"><span class="k">Status</span><span class="v warn">Waiting</span></div></div></div>
+<div class="card"><h2>Supported</h2>
+<div class="row"><span class="k">Rival 105</span><span class="v">1038:1814</span></div>
+<div class="row"><span class="k">Rival 3</span><span class="v">1038:1824</span></div>
+<div class="row"><span class="k">Rival 3 fw v0.37</span><span class="v">1038:184C</span></div>
+<div class="row"><span class="k">Backend reference</span><span class="v">rivalcfg 4.17.0</span></div></div>
+<div class="card"><h2>Phase 1 scope</h2><p class="note">Identify exact model, VID/PID, product name, HID collections, report IDs and open/close state. No DPI, polling, lighting or button writes yet.</p></div>
+</section>
+<section class="card" style="margin-top:16px"><h2>Raw HID collections</h2><pre id="raw">Not connected.</pre></section>
+</main>
+<script>
+const MODELS={0x1814:'SteelSeries Rival 105',0x1824:'SteelSeries Rival 3',0x184C:'SteelSeries Rival 3 (firmware v0.37.0.0)'};
+const $=id=>document.getElementById(id), hex=(n,w=4)=>'0x'+n.toString(16).toUpperCase().padStart(w,'0');
+let device=null;
+function rows(items){$('detect').innerHTML=items.map(([k,v,c=''])=>`<div class="row"><span class="k">${k}</span><span class="v ${c}">${v}</span></div>`).join('')}
+function usage(u){return `usagePage ${hex(u.usagePage)} usage ${hex(u.usage)}`}
+function reports(list){return list.length?list.map(r=>`reportId ${r.reportId} items ${r.items.length}`).join(', '):'none'}
+function dumpCollections(cols,depth=0){return cols.map(c=>`${'  '.repeat(depth)}- ${usage(c)}\n${'  '.repeat(depth)}  input: ${reports(c.inputReports)}\n${'  '.repeat(depth)}  output: ${reports(c.outputReports)}\n${'  '.repeat(depth)}  feature: ${reports(c.featureReports)}${c.children.length?'\n'+dumpCollections(c.children,depth+1):''}`).join('\n')}
+async function show(d){
+ device=d; const model=MODELS[d.productId]||'Unknown SteelSeries device';
+ $('hero').classList.add('connected'); $('title').textContent=model; $('subtitle').textContent='Detected correctly. Phase 1 is read-only: no settings were written.';
+ $('connect').textContent=d.opened?'Disconnect':'Open device';
+ rows([['Status','Detected','ok'],['Model',model],['Vendor ID',hex(d.vendorId)],['Product ID',hex(d.productId)],['Product name',d.productName||'(empty)'],['Opened',String(d.opened),d.opened?'ok':'warn'],['Collections',String(d.collections.length)]]);
+ $('raw').textContent=dumpCollections(d.collections)||'No collections exposed.';
+}
+async function connect(){
+ if(!('hid' in navigator)){rows([['Status','WebHID unsupported','bad'],['Browser','Use desktop Chrome / Edge']]);return}
+ try{
+  if(device&&device.opened){await device.close();await show(device);return}
+  const filters=Object.keys(MODELS).map(pid=>({vendorId:0x1038,productId:Number(pid)}));
+  const found=await navigator.hid.requestDevice({filters});
+  if(!found.length){rows([['Status','No device selected','warn']]);return}
+  await found[0].open(); await show(found[0]);
+ }catch(e){rows([['Status','Error','bad'],['Message',e.message]]);$('raw').textContent=String(e.stack||e)}
+}
+$('connect').onclick=connect;
+$('support').textContent=('hid' in navigator)?'WebHID available in this browser.':'WebHID not available here. Use desktop Chrome or Edge.';
+if('hid' in navigator){
+ navigator.hid.getDevices().then(async ds=>{const d=ds.find(x=>MODELS[x.productId]);if(d){try{await d.open()}catch{} await show(d)}});
+ navigator.hid.addEventListener('connect',e=>{if(MODELS[e.device.productId])show(e.device)});
+ navigator.hid.addEventListener('disconnect',e=>{if(device===e.device){$('hero').classList.remove('connected');$('title').textContent='Please connect device';rows([['Status','Disconnected','warn']])}});
+}
+</script></body></html>
