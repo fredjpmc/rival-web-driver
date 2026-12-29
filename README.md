@@ -11,7 +11,8 @@ Live: https://rival-web-driver.vercel.app
 - **Warmup Daemon** — port of the private warmup_daemon behavior. Configurable
   schedule (work days + time ranges, saved in localStorage; defaults Mon-Fri
   09:00-14:00 and 14:10-19:00) with Start/Stop. Inside the schedule it cycles
-  the 9 iLiFE member colors, 1 second each, smooth 25 ms fade steps. Outside
+  the 9 iLiFE member colors, 2 seconds each (1 second hold, 1 second fade,
+  20 ms steps, matching warmup_mode.py). Outside
   the schedule, and on stop, the LED is set to off. An "Ignore schedule"
   toggle allows test runs at any time.
 

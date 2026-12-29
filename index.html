@@ -96,7 +96,7 @@ pre{white-space:pre-wrap;word-break:break-word;background:#090c12;border:1px sol
 </section>
 
 <section class="card" style="margin-top:16px"><h2>Warmup palette</h2><div class="palette" id="palette"></div>
-<p class="note">9 member colors, 1 second each, smooth fade to the next color, 25 ms steps. Same cycle as warmup_daemon.</p></section>
+<p class="note">9 member colors, 2 seconds each: 1 second hold, 1 second fade to the next color, 20 ms steps. Same cycle as warmup_mode.py.</p></section>
 
 <section class="card" style="margin-top:16px"><h2>Daemon log</h2><pre id="daemon-log">Daemon stopped.</pre></section>
 </section>
@@ -104,10 +104,10 @@ pre{white-space:pre-wrap;word-break:break-word;background:#090c12;border:1px sol
 <script>
 const MODELS={0x1814:'SteelSeries Rival 105',0x1824:'SteelSeries Rival 3',0x184C:'SteelSeries Rival 3 (firmware v0.37.0.0)'};
 const PALETTE=[
- ['FF0000','Konoka Riri'],['FFFFFF','Aisu'],['FFFF00','Fukumaru Usa'],
- ['008000','Wakaba Noa'],['0000FF','Sonata Karen'],['00FFFF','Kohane Mini'],
- ['800080','Sumire Miki'],['FFA500','Koguma Mamu'],['FF69B4','Mamori Mew']];
-const COLOR_MS=1000, STEP_MS=25;
+ ['FF0303','Riri'],['FFFFFF','Aisu'],['FFFF03','Usa'],
+ ['038003','Noa'],['0303FF','Karen'],['03E0E0','Mini'],
+ ['800380','Miki'],['FF5500','Mamu'],['DE3163','Myu']];
+const COLOR_MS=2000, HOLD_MS=1000, STEP_MS=20;
 const DEFAULT_CONFIG={days:[1,2,3,4,5],ranges:[['09:00','14:00'],['14:10','19:00']],ignoreSchedule:false};
 const DAY_LABELS=[[1,'Mon'],[2,'Tue'],[3,'Wed'],[4,'Thu'],[5,'Fri'],[6,'Sat'],[0,'Sun']];
 const $=id=>document.getElementById(id), hex=(n,w=4)=>'0x'+n.toString(16).toUpperCase().padStart(w,'0');
@@ -269,10 +269,11 @@ function rgbToHex(r,g,b){return [r,g,b].map(v=>Math.round(Math.max(0,Math.min(25
 function colorAt(elapsedMs){
  const cycle=PALETTE.length*COLOR_MS;
  const t=((elapsedMs%cycle)+cycle)%cycle;
- const idx=Math.floor(t/COLOR_MS), frac=(t-idx*COLOR_MS)/COLOR_MS;
+ const idx=Math.floor(t/COLOR_MS), seg=t-idx*COLOR_MS;
+ const frac=Math.max(0,Math.min(1,(seg-HOLD_MS)/(COLOR_MS-HOLD_MS)));
  const a=hexToRgb(PALETTE[idx][0]), b=hexToRgb(PALETTE[(idx+1)%PALETTE.length][0]);
  return {hex:rgbToHex(a[0]+(b[0]-a[0])*frac,a[1]+(b[1]-a[1])*frac,a[2]+(b[2]-a[2])*frac),
-         name:PALETTE[idx][1],index:idx};
+         name:PALETTE[idx][1],index:idx,phase:seg<HOLD_MS?'Hold':'Fade to '+PALETTE[(idx+1)%PALETTE.length][1]};
 }
 
 /* ---------- daemon ---------- */
@@ -294,7 +295,7 @@ async function daemonTick(){
  let target='000000',label='Off';
  if(state.inside){
   const c=colorAt(Date.now()-daemon.cycleEpoch);
-  target=c.hex;label=`${c.name} #${c.hex}`;
+  target=c.hex;label=`${c.phase} · ${c.name} #${c.hex}`;
   document.querySelectorAll('.chip').forEach((el,i)=>el.classList.toggle('active',i===c.index));
  }else{
   document.querySelectorAll('.chip').forEach(el=>el.classList.remove('active'));
