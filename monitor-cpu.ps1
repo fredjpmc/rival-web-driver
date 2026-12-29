@@ -36,5 +36,6 @@ while ($total.Elapsed.TotalSeconds -lt $Seconds) {
 if ($samples.Count) {
     $avg = ($samples | Measure-Object -Average).Average
     $max = ($samples | Measure-Object -Maximum).Maximum
-    Write-Host "`n$(Get-Date -Format 'HH:mm:ss')  Done: PID $ProcessId ($name), $($samples.Count) samples, avg {0:N2}% of 1 core, max {1:N2}%." -f $avg, $max
+    [Console]::WriteLine(("`n{0}  Done: PID {1} ({2}), {3} samples, avg {4:N2}% of 1 core, max {5:N2}%." -f `
+        (Get-Date -Format 'HH:mm:ss'), $ProcessId, $name, $samples.Count, $avg, $max))
 }
