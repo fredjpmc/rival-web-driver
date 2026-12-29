@@ -68,6 +68,10 @@ Chrome Shift+Esc) for N seconds, use `monitor-cpu.ps1` in this repo:
 .\monitor-cpu.ps1 -ProcessId 12345 -Seconds 30
 ```
 
+No `-ExecutionPolicy Bypass` needed. If the file was downloaded (not cloned)
+and PowerShell refuses it as untrusted, remove the Mark-of-the-Web once with
+`Unblock-File .\monitor-cpu.ps1`, then run it directly as above.
+
 Paste the whole block below into PowerShell to monitor Chrome as a whole;
 it updates in place every second, Ctrl+C to stop:
 
