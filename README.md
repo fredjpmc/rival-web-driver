@@ -32,3 +32,46 @@ Backend protocol reference: rivalcfg 4.17.0. UI direction inspired by ATK HUB
 connect-device flow; no ATK assets or code used.
 
 Not affiliated with SteelSeries or ATK.
+
+## Monitoring CPU usage (PowerShell)
+
+The daemon ticks every 20 ms, writes HID only when the color changes (fade
+phase only, nothing during hold or outside schedule), and updates the DOM
+only when displayed values change. Expected cost is well under 1% of one
+core. To verify on Windows, paste this whole block into PowerShell; it
+updates in place every second, Ctrl+C to stop. It measures all Chrome
+processes together (PowerShell cannot see per-tab CPU; use Chrome's Shift+Esc
+Task Manager for that). Compare the total with the daemon stopped vs running;
+the difference is the daemon cost.
+
+```powershell
+$cores = [Environment]::ProcessorCount
+function Snap {
+    $h = @{}
+    Get-Process chrome -ErrorAction SilentlyContinue | ForEach-Object {
+        try { $h[$_.Id] = $_.TotalProcessorTime.TotalSeconds } catch {}
+    }
+    $h
+}
+$prev = Snap
+$sw = [Diagnostics.Stopwatch]::StartNew()
+Clear-Host
+while ($true) {
+    Start-Sleep -Milliseconds 1000
+    $elapsed = $sw.Elapsed.TotalSeconds; $sw.Restart()
+    $cur = Snap
+    $rows = foreach ($id in $cur.Keys) {
+        if ($prev.ContainsKey($id)) {
+            [pscustomobject]@{ Pid = $id; Cpu1Core = ($cur[$id] - $prev[$id]) / $elapsed * 100 }
+        }
+    }
+    $prev = $cur
+    $total = ($rows | Measure-Object Cpu1Core -Sum).Sum
+    [Console]::SetCursorPosition(0, 0)
+    "{0}  Chrome total: {1:N2}% of 1 core  ({2:N2}% of all {3} cores)  procs: {4}   " -f `
+        (Get-Date -Format 'HH:mm:ss'), $total, ($total / $cores), $cores, $cur.Count
+    $rows | Sort-Object Cpu1Core -Descending | Select-Object -First 5 | ForEach-Object {
+        "  PID {0,-6} {1,6:N2}% of 1 core   " -f $_.Pid, $_.Cpu1Core
+    }
+}
+```

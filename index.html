@@ -113,7 +113,8 @@ const DAY_LABELS=[[1,'Mon'],[2,'Tue'],[3,'Wed'],[4,'Thu'],[5,'Fri'],[6,'Sat'],[0
 const $=id=>document.getElementById(id), hex=(n,w=4)=>'0x'+n.toString(16).toUpperCase().padStart(w,'0');
 let device=null;
 let config=loadConfig();
-const daemon={running:false,timer:null,lastHex:null,lastInside:null,cycleEpoch:0,sending:false,log:[]};
+const daemon={running:false,timer:null,lastHex:null,lastInside:null,cycleEpoch:0,sending:false,log:[],lastChip:-2,lastLabel:null,lastSchedText:null,lastNextKey:null};
+let chipEls=[];
 
 function loadConfig(){
  try{
@@ -292,18 +293,24 @@ async function daemonTick(){
   if(state.inside){daemon.cycleEpoch=Date.now();logDaemon(`Inside schedule (${state.reason}), warmup cycle started`)}
   else logDaemon(`Outside schedule (${state.reason}), LED off`);
  }
- let target='000000',label='Off';
+ let target='000000',label='Off',chipIndex=-1;
  if(state.inside){
   const c=colorAt(Date.now()-daemon.cycleEpoch);
-  target=c.hex;label=`${c.phase} · ${c.name} #${c.hex}`;
-  document.querySelectorAll('.chip').forEach((el,i)=>el.classList.toggle('active',i===c.index));
- }else{
-  document.querySelectorAll('.chip').forEach(el=>el.classList.remove('active'));
+  target=c.hex;label=`${c.phase} · ${c.name} #${c.hex}`;chipIndex=c.index;
  }
- $('d-color').textContent=label;
- $('d-sched').textContent=state.inside?'Inside':'Outside';
- $('d-sched').className='v '+(state.inside?'ok':'warn');
- $('d-next').textContent=nextChange(now);
+ if(chipIndex!==daemon.lastChip){
+  daemon.lastChip=chipIndex;
+  chipEls.forEach((el,i)=>el.classList.toggle('active',i===chipIndex));
+ }
+ if(label!==daemon.lastLabel){daemon.lastLabel=label;$('d-color').textContent=label}
+ const schedText=state.inside?'Inside':'Outside';
+ if(schedText!==daemon.lastSchedText){
+  daemon.lastSchedText=schedText;
+  $('d-sched').textContent=schedText;
+  $('d-sched').className='v '+(state.inside?'ok':'warn');
+ }
+ const minuteKey=now.getFullYear()+'-'+now.getMonth()+'-'+now.getDate()+'-'+now.getHours()+'-'+now.getMinutes()+'-'+JSON.stringify(config);
+ if(minuteKey!==daemon.lastNextKey){daemon.lastNextKey=minuteKey;$('d-next').textContent=nextChange(now)}
  if(target===daemon.lastHex)return;
  daemon.sending=true;
  try{
@@ -321,7 +328,7 @@ async function startDaemon(){
   showTab('device');
   return;
  }
- daemon.running=true;daemon.lastHex=null;daemon.lastInside=null;daemon.cycleEpoch=Date.now();
+ daemon.running=true;daemon.lastHex=null;daemon.lastInside=null;daemon.lastLabel=null;daemon.lastSchedText=null;daemon.lastNextKey=null;daemon.cycleEpoch=Date.now();
  logDaemon(`Daemon started · ${scheduleSummary()}${config.ignoreSchedule?' · schedule ignored':''}`);
  updateDaemonPanel();
  await daemonTick();
@@ -332,7 +339,7 @@ async function stopDaemon(sendOff=true){
  daemon.running=false;
  if(daemon.timer)clearInterval(daemon.timer);
  daemon.timer=null;
- document.querySelectorAll('.chip').forEach(el=>el.classList.remove('active'));
+ daemon.lastChip=-1;chipEls.forEach(el=>el.classList.remove('active'));
  if(sendOff&&device&&device.opened){
   try{await sendColor('000000')}catch(e){}
  }
@@ -387,6 +394,7 @@ $('ignore-schedule').onchange=e=>{config.ignoreSchedule=e.target.checked;saveCon
 
 $('palette').innerHTML=PALETTE.map(([hex,name])=>
  `<div class="chip"><span class="swatch" style="background:#${hex}"></span>${name}<span class="hex">#${hex}</span></div>`).join('');
+chipEls=[...document.querySelectorAll('.chip')];
 renderSchedule();
 setInterval(()=>{if(!daemon.running)updateDaemonPanel()},1000);
 </script></body></html>
