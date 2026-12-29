@@ -78,7 +78,7 @@ pre{white-space:pre-wrap;word-break:break-word;background:#090c12;border:1px sol
 <button id="daemon-toggle">Start daemon</button>
 <label class="check"><input type="checkbox" id="ignore-schedule"> Ignore schedule (test run)</label>
 </div>
-<p class="note">Keep this tab open and visible while the daemon runs. Outside the schedule, and on stop, the LED is set to off. Nothing is saved to onboard memory.</p>
+<p class="note">Keep this tab open and visible while the daemon runs; a hidden or sleeping tab can freeze timers and leave the LED hanging on its last color. In Chrome, add this site under Settings, Performance, "Always keep these sites active" to stop Memory Saver dozing it. Outside the schedule, and on stop, the LED is set to off. Nothing is saved to onboard memory.</p>
 </div>
 
 <div class="card"><h2>Schedule</h2>
@@ -217,7 +217,8 @@ async function sendColor(hexStr){
   try{
    const payload=new Uint8Array(Math.max(c.bytes,cmd.length));
    payload.set(cmd);
-   await device.sendReport(c.reportId,payload);
+   await Promise.race([device.sendReport(c.reportId,payload),
+    new Promise((_,rej)=>setTimeout(()=>rej(new Error('HID write timeout 1s')),1000))]);
    if(workingReport!==c){
     workingReport=c;
     logDaemon(`HID write OK: usagePage ${hex(c.usagePage)} reportId ${c.reportId} ${c.bytes} bytes`);
@@ -321,6 +322,23 @@ async function daemonTick(){
   await stopDaemon(false);
  }finally{daemon.sending=false}
 }
+let wakeLock=null;
+async function acquireWakeLock(){
+ if(!('wakeLock' in navigator)||wakeLock)return;
+ try{
+  wakeLock=await navigator.wakeLock.request('screen');
+  wakeLock.addEventListener('release',()=>{wakeLock=null});
+  logDaemon('Screen wake lock acquired');
+ }catch(e){logDaemon('Wake lock unavailable: '+e.message)}
+}
+async function releaseWakeLock(){
+ if(wakeLock){try{await wakeLock.release()}catch(e){} wakeLock=null}
+}
+document.addEventListener('visibilitychange',()=>{
+ if(!daemon.running)return;
+ if(document.hidden)logDaemon('Tab hidden: Chrome may throttle/freeze timers, LED may hang on last color');
+ else{logDaemon('Tab visible again, daemon resuming');acquireWakeLock();daemonTick()}
+});
 async function startDaemon(){
  if(daemon.running)return;
  if(!device||!device.opened){
@@ -330,6 +348,7 @@ async function startDaemon(){
  }
  daemon.running=true;daemon.lastHex=null;daemon.lastInside=null;daemon.lastLabel=null;daemon.lastSchedText=null;daemon.lastNextKey=null;daemon.cycleEpoch=Date.now();
  logDaemon(`Daemon started · ${scheduleSummary()}${config.ignoreSchedule?' · schedule ignored':''}`);
+ acquireWakeLock();
  updateDaemonPanel();
  await daemonTick();
  daemon.timer=setInterval(daemonTick,STEP_MS);
@@ -337,6 +356,7 @@ async function startDaemon(){
 async function stopDaemon(sendOff=true){
  if(!daemon.running){updateDaemonPanel();return}
  daemon.running=false;
+ releaseWakeLock();
  if(daemon.timer)clearInterval(daemon.timer);
  daemon.timer=null;
  daemon.lastChip=-1;chipEls.forEach(el=>el.classList.remove('active'));

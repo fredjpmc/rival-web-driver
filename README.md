@@ -61,8 +61,15 @@ the tab title or URL. Two ways to pinpoint the driver tab:
    renderer-only totals; compare daemon stopped vs running, the difference
    is the daemon cost.
 
-Paste the whole block into PowerShell; it updates in place every second,
-Ctrl+C to stop:
+To monitor one known PID (for example the driver tab's renderer PID from
+Chrome Shift+Esc) for N seconds, use `monitor-cpu.ps1` in this repo:
+
+```powershell
+.\monitor-cpu.ps1 -ProcessId 12345 -Seconds 30
+```
+
+Paste the whole block below into PowerShell to monitor Chrome as a whole;
+it updates in place every second, Ctrl+C to stop:
 
 ```powershell
 $cores = [Environment]::ProcessorCount
