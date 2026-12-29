@@ -5,19 +5,46 @@
 *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;background:#0b0d12;color:#e8ebf2;min-height:100vh}
 header{display:flex;justify-content:space-between;align-items:center;padding:18px 28px;border-bottom:1px solid #1e2433;background:#0e1119}
 .logo{font-weight:800;letter-spacing:.14em}.logo span{color:#ff5a1f}.badge{font-size:12px;color:#9aa6bd;border:1px solid #2a3348;border-radius:999px;padding:5px 10px}
-main{max-width:1080px;margin:0 auto;padding:36px 22px 60px}
-.hero{text-align:center;padding:44px 20px 30px}.mouse{width:150px;height:220px;margin:0 auto 26px;border:2px solid #39445e;border-radius:76px 76px 64px 64px;position:relative;background:linear-gradient(180deg,#171c29,#10141f);box-shadow:0 24px 60px #0009,inset 0 0 0 8px #0b0d12}
+main{max-width:1080px;margin:0 auto;padding:28px 22px 60px}
+.tabs{display:flex;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+.tab{background:#121724;color:#9aa6bd;border:1px solid #232c42;padding:11px 20px;font-size:15px}
+.tab.active{background:#ff5a1f;color:#fff;border-color:#ff5a1f}
+.hero{text-align:center;padding:36px 20px 26px}.mouse{width:150px;height:220px;margin:0 auto 26px;border:2px solid #39445e;border-radius:76px 76px 64px 64px;position:relative;background:linear-gradient(180deg,#171c29,#10141f);box-shadow:0 24px 60px #0009,inset 0 0 0 8px #0b0d12}
 .mouse:before{content:"";position:absolute;left:50%;top:0;width:2px;height:82px;background:#39445e}.wheel{position:absolute;left:50%;top:28px;width:16px;height:44px;transform:translateX(-50%);border-radius:9px;background:#232b3f;border:1px solid #46536f}
 .strip{position:absolute;left:50%;bottom:34px;width:54px;height:7px;transform:translateX(-50%);border-radius:99px;background:#2a3348}.connected .strip{background:linear-gradient(90deg,#ff2d2d,#ffb020,#35e065,#2d9bff);box-shadow:0 0 22px #2d9bff88}
 h1{font-size:34px;margin:0 0 10px}.sub{color:#9aa6bd;line-height:1.6;max-width:680px;margin:0 auto 26px}
 button{background:#ff5a1f;color:white;border:0;border-radius:12px;padding:14px 26px;font-size:16px;font-weight:700;cursor:pointer}button:hover{background:#ff6c38}button:disabled{background:#39445e;cursor:not-allowed}
+button.secondary{background:#232b3f;color:#e8ebf2;border:1px solid #39445e;padding:10px 16px;font-size:14px}
+button.danger{background:#b3263a}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:28px}.card{background:#121724;border:1px solid #232c42;border-radius:18px;padding:20px}.card h2{font-size:15px;margin:0 0 14px;color:#c8d2e6;letter-spacing:.06em;text-transform:uppercase}
 .row{display:flex;justify-content:space-between;gap:18px;padding:9px 0;border-bottom:1px solid #1d2538}.row:last-child{border:0}.k{color:#8f9bb3}.v{font-weight:650;text-align:right;word-break:break-word}.ok{color:#43e08a}.warn{color:#ffb020}.bad{color:#ff6473}
 pre{white-space:pre-wrap;word-break:break-word;background:#090c12;border:1px solid #1d2538;border-radius:14px;padding:16px;color:#b9c6dc;max-height:360px;overflow:auto;font-size:12.5px;line-height:1.55}
 .note{color:#8f9bb3;font-size:13.5px;line-height:1.65}.hidden{display:none}
+.days{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 16px}
+.day{display:flex;align-items:center;gap:6px;background:#0e1320;border:1px solid #232c42;border-radius:10px;padding:8px 11px;cursor:pointer;font-size:14px}
+.day input{accent-color:#ff5a1f;width:16px;height:16px}
+.range{display:flex;align-items:center;gap:10px;margin:10px 0}
+.range input[type=time]{background:#0e1320;color:#e8ebf2;border:1px solid #39445e;border-radius:10px;padding:9px 10px;font-size:15px;color-scheme:dark}
+.range .sep{color:#8f9bb3}
+.range button{padding:8px 12px;font-size:13px}
+.controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:16px 0 6px}
+.check{display:flex;align-items:center;gap:8px;color:#c8d2e6;font-size:14px;cursor:pointer}
+.check input{accent-color:#ff5a1f;width:17px;height:17px}
+.palette{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.chip{display:flex;align-items:center;gap:10px;background:#0e1320;border:1px solid #232c42;border-radius:12px;padding:10px 12px;font-size:13.5px}
+.chip.active{border-color:#ff5a1f}
+.swatch{width:22px;height:22px;border-radius:7px;border:1px solid #39445e;flex:none}
+.chip .hex{color:#8f9bb3;margin-left:auto;font-size:12px}
+.bigstate{font-size:22px;font-weight:800;margin:4px 0 2px}
 </style></head><body>
-<header><div class="logo">RIVAL<span>DRIVER</span></div><div class="badge">Phase 1 · Detect only · No writes</div></header>
+<header><div class="logo">RIVAL<span>DRIVER</span></div><div class="badge">Warmup daemon · Live writes only · No onboard save</div></header>
 <main>
+<nav class="tabs">
+<button class="tab active" id="tab-device">Device</button>
+<button class="tab" id="tab-daemon">Warmup Daemon</button>
+</nav>
+
+<section id="panel-device">
 <section class="hero" id="hero">
 <div class="mouse"><div class="wheel"></div><div class="strip"></div></div>
 <h1 id="title">Please connect device</h1>
@@ -32,29 +59,104 @@ pre{white-space:pre-wrap;word-break:break-word;background:#090c12;border:1px sol
 <div class="row"><span class="k">Rival 3</span><span class="v">1038:1824</span></div>
 <div class="row"><span class="k">Rival 3 fw v0.37</span><span class="v">1038:184C</span></div>
 <div class="row"><span class="k">Backend reference</span><span class="v">rivalcfg 4.17.0</span></div></div>
-<div class="card"><h2>Phase 1 scope</h2><p class="note">Identify exact model, VID/PID, product name, HID collections, report IDs and open/close state. No DPI, polling, lighting or button writes yet.</p></div>
+<div class="card"><h2>Scope</h2><p class="note">Detection plus the Warmup Daemon tab. Daemon color writes are live only: nothing is saved to onboard memory, so replugging restores the saved lighting. DPI, polling and button writes are not in yet.</p></div>
 </section>
 <section class="card" style="margin-top:16px"><h2>Raw HID collections</h2><pre id="raw">Not connected.</pre></section>
+</section>
+
+<section id="panel-daemon" class="hidden">
+<section class="grid" style="margin-top:0">
+<div class="card"><h2>Daemon</h2>
+<div class="bigstate" id="daemon-state">Stopped</div>
+<div id="daemon-rows">
+<div class="row"><span class="k">Mouse</span><span class="v warn" id="d-mouse">Not connected</span></div>
+<div class="row"><span class="k">Schedule</span><span class="v" id="d-sched">-</span></div>
+<div class="row"><span class="k">Current color</span><span class="v" id="d-color">-</span></div>
+<div class="row"><span class="k">Next change</span><span class="v" id="d-next">-</span></div>
+</div>
+<div class="controls">
+<button id="daemon-toggle">Start daemon</button>
+<label class="check"><input type="checkbox" id="ignore-schedule"> Ignore schedule (test run)</label>
+</div>
+<p class="note">Keep this tab open and visible while the daemon runs. Outside the schedule, and on stop, the LED is set to off. Nothing is saved to onboard memory.</p>
+</div>
+
+<div class="card"><h2>Schedule</h2>
+<div class="k" style="margin-bottom:4px">Work days</div>
+<div class="days" id="days"></div>
+<div class="k">Time ranges (local time)</div>
+<div id="ranges"></div>
+<div class="controls">
+<button class="secondary" id="add-range">Add range</button>
+<button class="secondary" id="reset-schedule">Reset defaults</button>
+</div>
+<p class="note" id="schedule-summary"></p>
+<p class="note">Saved automatically in this browser. Changes apply immediately, even while the daemon is running.</p>
+</div>
+</section>
+
+<section class="card" style="margin-top:16px"><h2>Warmup palette</h2><div class="palette" id="palette"></div>
+<p class="note">9 member colors, 1 second each, smooth fade to the next color, 25 ms steps. Same cycle as warmup_daemon.</p></section>
+
+<section class="card" style="margin-top:16px"><h2>Daemon log</h2><pre id="daemon-log">Daemon stopped.</pre></section>
+</section>
 </main>
 <script>
 const MODELS={0x1814:'SteelSeries Rival 105',0x1824:'SteelSeries Rival 3',0x184C:'SteelSeries Rival 3 (firmware v0.37.0.0)'};
+const PALETTE=[
+ ['FF0000','Konoka Riri'],['FFFFFF','Aisu'],['FFFF00','Fukumaru Usa'],
+ ['008000','Wakaba Noa'],['0000FF','Sonata Karen'],['00FFFF','Kohane Mini'],
+ ['800080','Sumire Miki'],['FFA500','Koguma Mamu'],['FF69B4','Mamori Mew']];
+const COLOR_MS=1000, STEP_MS=25;
+const DEFAULT_CONFIG={days:[1,2,3,4,5],ranges:[['09:00','14:00'],['14:10','19:00']],ignoreSchedule:false};
+const DAY_LABELS=[[1,'Mon'],[2,'Tue'],[3,'Wed'],[4,'Thu'],[5,'Fri'],[6,'Sat'],[0,'Sun']];
 const $=id=>document.getElementById(id), hex=(n,w=4)=>'0x'+n.toString(16).toUpperCase().padStart(w,'0');
 let device=null;
+let config=loadConfig();
+const daemon={running:false,timer:null,lastHex:null,lastInside:null,cycleEpoch:0,sending:false,log:[]};
+
+function loadConfig(){
+ try{
+  const raw=localStorage.getItem('rival-warmup-config-v1');
+  if(raw){const c=JSON.parse(raw);
+   if(Array.isArray(c.days)&&Array.isArray(c.ranges)&&c.ranges.length)
+    return {days:c.days.filter(d=>Number.isInteger(d)&&d>=0&&d<=6),
+            ranges:c.ranges.filter(r=>Array.isArray(r)&&r.length===2),
+            ignoreSchedule:!!c.ignoreSchedule};}
+ }catch(e){}
+ return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+}
+function saveConfig(){try{localStorage.setItem('rival-warmup-config-v1',JSON.stringify(config))}catch(e){}}
+
+/* ---------- tabs ---------- */
+function showTab(name){
+ $('panel-device').classList.toggle('hidden',name!=='device');
+ $('panel-daemon').classList.toggle('hidden',name!=='daemon');
+ $('tab-device').classList.toggle('active',name==='device');
+ $('tab-daemon').classList.toggle('active',name==='daemon');
+}
+$('tab-device').onclick=()=>showTab('device');
+$('tab-daemon').onclick=()=>showTab('daemon');
+
+/* ---------- detection ---------- */
 function rows(items){$('detect').innerHTML=items.map(([k,v,c=''])=>`<div class="row"><span class="k">${k}</span><span class="v ${c}">${v}</span></div>`).join('')}
 function usage(u){return `usagePage ${hex(u.usagePage)} usage ${hex(u.usage)}`}
-function reports(list){return list.length?list.map(r=>`reportId ${r.reportId} items ${r.items.length}`).join(', '):'none'}
+function reportBits(r){return r.items.reduce((s,i)=>s+(i.reportSize||0)*(i.reportCount||0),0)}
+function reports(list){return list.length?list.map(r=>`reportId ${r.reportId} ${reportBits(r)} bits`).join(', '):'none'}
 function dumpCollections(cols,depth=0){return cols.map(c=>`${'  '.repeat(depth)}- ${usage(c)}\n${'  '.repeat(depth)}  input: ${reports(c.inputReports)}\n${'  '.repeat(depth)}  output: ${reports(c.outputReports)}\n${'  '.repeat(depth)}  feature: ${reports(c.featureReports)}${c.children.length?'\n'+dumpCollections(c.children,depth+1):''}`).join('\n')}
 async function show(d){
  device=d; const model=MODELS[d.productId]||'Unknown SteelSeries device';
- $('hero').classList.add('connected'); $('title').textContent=model; $('subtitle').textContent='Detected correctly. Phase 1 is read-only: no settings were written.';
+ $('hero').classList.add('connected'); $('title').textContent=model;
+ $('subtitle').textContent='Detected. Open the Warmup Daemon tab to run the scheduled color cycle.';
  $('connect').textContent=d.opened?'Disconnect':'Open device';
  rows([['Status','Detected','ok'],['Model',model],['Vendor ID',hex(d.vendorId)],['Product ID',hex(d.productId)],['Product name',d.productName||'(empty)'],['Opened',String(d.opened),d.opened?'ok':'warn'],['Collections',String(d.collections.length)]]);
  $('raw').textContent=dumpCollections(d.collections)||'No collections exposed.';
+ updateDaemonPanel();
 }
 async function connect(){
  if(!('hid' in navigator)){rows([['Status','WebHID unsupported','bad'],['Browser','Use desktop Chrome / Edge']]);return}
  try{
-  if(device&&device.opened){await device.close();await show(device);return}
+  if(device&&device.opened){await stopDaemon(false);await device.close();await show(device);return}
   const filters=Object.keys(MODELS).map(pid=>({vendorId:0x1038,productId:Number(pid)}));
   const found=await navigator.hid.requestDevice({filters});
   if(!found.length){rows([['Status','No device selected','warn']]);return}
@@ -66,6 +168,196 @@ $('support').textContent=('hid' in navigator)?'WebHID available in this browser.
 if('hid' in navigator){
  navigator.hid.getDevices().then(async ds=>{const d=ds.find(x=>MODELS[x.productId]);if(d){try{await d.open()}catch{} await show(d)}});
  navigator.hid.addEventListener('connect',e=>{if(MODELS[e.device.productId])show(e.device)});
- navigator.hid.addEventListener('disconnect',e=>{if(device===e.device){$('hero').classList.remove('connected');$('title').textContent='Please connect device';rows([['Status','Disconnected','warn']])}});
+ navigator.hid.addEventListener('disconnect',e=>{
+  if(device===e.device){stopDaemon(false);$('hero').classList.remove('connected');$('title').textContent='Please connect device';rows([['Status','Disconnected','warn']]);updateDaemonPanel()}
+ });
 }
+
+/* ---------- HID color writes ---------- */
+function outputReportBytes(d){
+ let best=0;
+ const walk=(cols,vendor)=>{
+  for(const c of cols){
+   const isVendor=vendor||c.usagePage===0xFFC0;
+   for(const r of c.outputReports){
+    if(r.reportId!==0)continue;
+    const bytes=Math.ceil(reportBits(r)/8);
+    if(isVendor&&bytes>best)best=bytes;
+   }
+   walk(c.children||[],isVendor);
+  }
+ };
+ walk(d.collections,false);
+ if(best)return best;
+ return d.productId===0x1814?31:32;
+}
+async function sendColor(hexStr){
+ if(!device||!device.opened)return false;
+ const r=parseInt(hexStr.slice(0,2),16),g=parseInt(hexStr.slice(2,4),16),b=parseInt(hexStr.slice(4,6),16);
+ const cmd=device.productId===0x1814?[0x05,0x00,r,g,b]:[0x05,0x00,0x00,r,g,b,0x64];
+ const payload=new Uint8Array(Math.max(outputReportBytes(device),cmd.length));
+ payload.set(cmd);
+ await device.sendReport(0,payload);
+ return true;
+}
+
+/* ---------- schedule ---------- */
+function toMinutes(hhmm){const[a,b]=String(hhmm).split(':').map(Number);return (a||0)*60+(b||0)}
+function validRanges(){return config.ranges.filter(([s,e])=>toMinutes(s)<toMinutes(e))}
+function scheduleState(now){
+ if(config.ignoreSchedule)return {inside:true,reason:'schedule ignored (test)'};
+ if(!config.days.includes(now.getDay()))return {inside:false,reason:'not a work day'};
+ const t=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
+ for(const[s,e]of validRanges())
+  if(t>=toMinutes(s)&&t<toMinutes(e))return {inside:true,reason:`inside ${s}-${e}`};
+ return {inside:false,reason:'outside time ranges'};
+}
+function nextChange(now){
+ if(config.ignoreSchedule)return 'test run';
+ const inside=scheduleState(now).inside;
+ for(let add=0;add<8;add++){
+  const day=new Date(now.getFullYear(),now.getMonth(),now.getDate()+add);
+  if(!config.days.includes(day.getDay()))continue;
+  const bounds=[];
+  for(const[s,e]of validRanges()){bounds.push(s);bounds.push(e)}
+  bounds.sort();
+  for(const b of bounds){
+   const cand=new Date(day);const[h,m]=b.split(':').map(Number);cand.setHours(h,m,0,0);
+   if(cand>now&&scheduleState(cand).inside!==inside)
+    return cand.toLocaleString([],{weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false});
+  }
+ }
+ return 'no range set';
+}
+function scheduleSummary(){
+ const days=DAY_LABELS.filter(([d])=>config.days.includes(d)).map(([,l])=>l).join(', ')||'no days';
+ const ranges=validRanges().map(([s,e])=>`${s}-${e}`).join(', ')||'no valid ranges';
+ return `${days} · ${ranges}`;
+}
+
+/* ---------- palette / color cycle ---------- */
+function hexToRgb(h){return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]}
+function rgbToHex(r,g,b){return [r,g,b].map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).toUpperCase().padStart(2,'0')).join('')}
+function colorAt(elapsedMs){
+ const cycle=PALETTE.length*COLOR_MS;
+ const t=((elapsedMs%cycle)+cycle)%cycle;
+ const idx=Math.floor(t/COLOR_MS), frac=(t-idx*COLOR_MS)/COLOR_MS;
+ const a=hexToRgb(PALETTE[idx][0]), b=hexToRgb(PALETTE[(idx+1)%PALETTE.length][0]);
+ return {hex:rgbToHex(a[0]+(b[0]-a[0])*frac,a[1]+(b[1]-a[1])*frac,a[2]+(b[2]-a[2])*frac),
+         name:PALETTE[idx][1],index:idx};
+}
+
+/* ---------- daemon ---------- */
+function logDaemon(msg){
+ const now=new Date();
+ daemon.log.unshift(`[${now.toLocaleTimeString([],{hour12:false})}] ${msg}`);
+ daemon.log=daemon.log.slice(0,50);
+ $('daemon-log').textContent=daemon.log.join('\n');
+}
+async function daemonTick(){
+ if(!daemon.running||daemon.sending)return;
+ const now=new Date();
+ const state=scheduleState(now);
+ if(state.inside!==daemon.lastInside){
+  daemon.lastInside=state.inside;
+  if(state.inside){daemon.cycleEpoch=Date.now();logDaemon(`Inside schedule (${state.reason}), warmup cycle started`)}
+  else logDaemon(`Outside schedule (${state.reason}), LED off`);
+ }
+ let target='000000',label='Off';
+ if(state.inside){
+  const c=colorAt(Date.now()-daemon.cycleEpoch);
+  target=c.hex;label=`${c.name} #${c.hex}`;
+  document.querySelectorAll('.chip').forEach((el,i)=>el.classList.toggle('active',i===c.index));
+ }else{
+  document.querySelectorAll('.chip').forEach(el=>el.classList.remove('active'));
+ }
+ $('d-color').textContent=label;
+ $('d-sched').textContent=state.inside?'Inside':'Outside';
+ $('d-sched').className='v '+(state.inside?'ok':'warn');
+ $('d-next').textContent=nextChange(now);
+ if(target===daemon.lastHex)return;
+ daemon.sending=true;
+ try{
+  await sendColor(target);
+  daemon.lastHex=target;
+ }catch(e){
+  logDaemon('HID write failed: '+e.message);
+  await stopDaemon(false);
+ }finally{daemon.sending=false}
+}
+async function startDaemon(){
+ if(daemon.running)return;
+ if(!device||!device.opened){
+  logDaemon('Connect the mouse on the Device tab first');
+  showTab('device');
+  return;
+ }
+ daemon.running=true;daemon.lastHex=null;daemon.lastInside=null;daemon.cycleEpoch=Date.now();
+ logDaemon(`Daemon started · ${scheduleSummary()}${config.ignoreSchedule?' · schedule ignored':''}`);
+ updateDaemonPanel();
+ await daemonTick();
+ daemon.timer=setInterval(daemonTick,STEP_MS);
+}
+async function stopDaemon(sendOff=true){
+ if(!daemon.running){updateDaemonPanel();return}
+ daemon.running=false;
+ if(daemon.timer)clearInterval(daemon.timer);
+ daemon.timer=null;
+ document.querySelectorAll('.chip').forEach(el=>el.classList.remove('active'));
+ if(sendOff&&device&&device.opened){
+  try{await sendColor('000000')}catch(e){}
+ }
+ daemon.lastHex='000000';
+ logDaemon('Daemon stopped, LED off');
+ updateDaemonPanel();
+}
+$('daemon-toggle').onclick=()=>daemon.running?stopDaemon(true):startDaemon();
+function updateDaemonPanel(){
+ const connected=!!(device&&device.opened);
+ $('daemon-state').textContent=daemon.running?'Running':'Stopped';
+ $('daemon-state').className='bigstate '+(daemon.running?'ok':'');
+ $('daemon-toggle').textContent=daemon.running?'Stop daemon':'Start daemon';
+ $('daemon-toggle').className=daemon.running?'danger':'';
+ $('d-mouse').textContent=connected?(MODELS[device.productId]||'Connected'):'Not connected';
+ $('d-mouse').className='v '+(connected?'ok':'warn');
+ if(!daemon.running){
+  const now=new Date();const state=scheduleState(now);
+  $('d-sched').textContent=state.inside?'Inside':'Outside';
+  $('d-sched').className='v '+(state.inside?'ok':'warn');
+  $('d-next').textContent=nextChange(now);
+  $('d-color').textContent='-';
+ }
+}
+
+/* ---------- schedule UI ---------- */
+function renderSchedule(){
+ $('days').innerHTML=DAY_LABELS.map(([d,label])=>
+  `<label class="day"><input type="checkbox" data-day="${d}" ${config.days.includes(d)?'checked':''}>${label}</label>`).join('');
+ document.querySelectorAll('[data-day]').forEach(el=>el.onchange=()=>{
+  const d=Number(el.dataset.day);
+  config.days=el.checked?[...new Set([...config.days,d])]:config.days.filter(x=>x!==d);
+  saveConfig();renderSchedule();
+ });
+ $('ranges').innerHTML=config.ranges.map(([s,e],i)=>
+  `<div class="range"><input type="time" data-range="${i}" data-part="0" value="${s}"><span class="sep">to</span><input type="time" data-range="${i}" data-part="1" value="${e}"><button class="secondary" data-remove="${i}" ${config.ranges.length<=1?'disabled':''}>Remove</button></div>`).join('');
+ document.querySelectorAll('[data-range]').forEach(el=>el.onchange=()=>{
+  config.ranges[Number(el.dataset.range)][Number(el.dataset.part)]=el.value||'00:00';
+  saveConfig();renderSchedule();
+ });
+ document.querySelectorAll('[data-remove]').forEach(el=>el.onclick=()=>{
+  config.ranges.splice(Number(el.dataset.remove),1);
+  saveConfig();renderSchedule();
+ });
+ $('ignore-schedule').checked=!!config.ignoreSchedule;
+ $('schedule-summary').textContent='Current schedule: '+scheduleSummary();
+ updateDaemonPanel();
+}
+$('add-range').onclick=()=>{config.ranges.push(['09:00','17:00']);saveConfig();renderSchedule()};
+$('reset-schedule').onclick=()=>{config=JSON.parse(JSON.stringify(DEFAULT_CONFIG));saveConfig();renderSchedule();logDaemon('Schedule reset to defaults')};
+$('ignore-schedule').onchange=e=>{config.ignoreSchedule=e.target.checked;saveConfig();daemon.lastInside=null;renderSchedule()};
+
+$('palette').innerHTML=PALETTE.map(([hex,name])=>
+ `<div class="chip"><span class="swatch" style="background:#${hex}"></span>${name}<span class="hex">#${hex}</span></div>`).join('');
+renderSchedule();
+setInterval(()=>{if(!daemon.running)updateDaemonPanel()},1000);
 </script></body></html>
