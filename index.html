@@ -113,7 +113,7 @@ const DAY_LABELS=[[1,'Mon'],[2,'Tue'],[3,'Wed'],[4,'Thu'],[5,'Fri'],[6,'Sat'],[0
 const $=id=>document.getElementById(id), hex=(n,w=4)=>'0x'+n.toString(16).toUpperCase().padStart(w,'0');
 let device=null;
 let config=loadConfig();
-const daemon={running:false,timer:null,lastHex:null,lastInside:null,cycleEpoch:0,sending:false,log:[],lastChip:-2,lastLabel:null,lastSchedText:null,lastNextKey:null};
+const daemon={running:false,timer:null,worker:null,lastHex:null,lastInside:null,cycleEpoch:0,sending:false,log:[],lastChip:-2,lastLabel:null,lastLabelAt:0,lastSchedText:null,lastNextKey:null};
 let chipEls=[];
 
 function loadConfig(){
@@ -127,7 +127,8 @@ function loadConfig(){
  }catch(e){}
  return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
 }
-function saveConfig(){try{localStorage.setItem('rival-warmup-config-v1',JSON.stringify(config))}catch(e){}}
+let configVersion=0;
+function saveConfig(){configVersion++;try{localStorage.setItem('rival-warmup-config-v1',JSON.stringify(config))}catch(e){}}
 
 /* ---------- tabs ---------- */
 function showTab(name){
@@ -303,14 +304,14 @@ async function daemonTick(){
   daemon.lastChip=chipIndex;
   chipEls.forEach((el,i)=>el.classList.toggle('active',i===chipIndex));
  }
- if(label!==daemon.lastLabel){daemon.lastLabel=label;$('d-color').textContent=label}
+ if(label!==daemon.lastLabel&&Date.now()-daemon.lastLabelAt>=250){daemon.lastLabel=label;daemon.lastLabelAt=Date.now();$('d-color').textContent=label}
  const schedText=state.inside?'Inside':'Outside';
  if(schedText!==daemon.lastSchedText){
   daemon.lastSchedText=schedText;
   $('d-sched').textContent=schedText;
   $('d-sched').className='v '+(state.inside?'ok':'warn');
  }
- const minuteKey=now.getFullYear()+'-'+now.getMonth()+'-'+now.getDate()+'-'+now.getHours()+'-'+now.getMinutes()+'-'+JSON.stringify(config);
+ const minuteKey=now.getFullYear()+'-'+now.getMonth()+'-'+now.getDate()+'-'+now.getHours()+'-'+now.getMinutes()+'-'+configVersion;
  if(minuteKey!==daemon.lastNextKey){daemon.lastNextKey=minuteKey;$('d-next').textContent=nextChange(now)}
  if(target===daemon.lastHex)return;
  daemon.sending=true;
@@ -339,6 +340,24 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden)logDaemon('Tab hidden: Chrome may throttle/freeze timers, LED may hang on last color');
  else{logDaemon('Tab visible again, daemon resuming');acquireWakeLock();daemonTick()}
 });
+function startHeartbeat(){
+ stopHeartbeat();
+ try{
+  const src=`let t=null;onmessage=e=>{if(e.data==='start'&&!t)t=setInterval(()=>postMessage(0),${STEP_MS});if(e.data==='stop'){clearInterval(t);t=null}}`;
+  daemon.worker=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+  daemon.worker.onmessage=()=>daemonTick();
+  daemon.worker.onerror=()=>{logDaemon('Worker heartbeat failed, falling back to page timer');stopHeartbeat();daemon.timer=setInterval(daemonTick,STEP_MS)};
+  daemon.worker.postMessage('start');
+  logDaemon('Worker heartbeat on: ticks keep 50 Hz when page is unfocused');
+ }catch(e){
+  daemon.timer=setInterval(daemonTick,STEP_MS);
+ }
+}
+function stopHeartbeat(){
+ if(daemon.worker){try{daemon.worker.postMessage('stop');daemon.worker.terminate()}catch(e){}daemon.worker=null}
+ if(daemon.timer)clearInterval(daemon.timer);
+ daemon.timer=null;
+}
 async function startDaemon(){
  if(daemon.running)return;
  if(!device||!device.opened){
@@ -351,14 +370,13 @@ async function startDaemon(){
  acquireWakeLock();
  updateDaemonPanel();
  await daemonTick();
- daemon.timer=setInterval(daemonTick,STEP_MS);
+ startHeartbeat();
 }
 async function stopDaemon(sendOff=true){
  if(!daemon.running){updateDaemonPanel();return}
  daemon.running=false;
  releaseWakeLock();
- if(daemon.timer)clearInterval(daemon.timer);
- daemon.timer=null;
+ stopHeartbeat();
  daemon.lastChip=-1;chipEls.forEach(el=>el.classList.remove('active'));
  if(sendOff&&device&&device.opened){
   try{await sendColor('000000')}catch(e){}
