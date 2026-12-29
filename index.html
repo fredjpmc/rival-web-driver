@@ -145,6 +145,7 @@ function reportBits(r){return r.items.reduce((s,i)=>s+(i.reportSize||0)*(i.repor
 function reports(list){return list.length?list.map(r=>`reportId ${r.reportId} ${reportBits(r)} bits`).join(', '):'none'}
 function dumpCollections(cols,depth=0){return cols.map(c=>`${'  '.repeat(depth)}- ${usage(c)}\n${'  '.repeat(depth)}  input: ${reports(c.inputReports)}\n${'  '.repeat(depth)}  output: ${reports(c.outputReports)}\n${'  '.repeat(depth)}  feature: ${reports(c.featureReports)}${c.children.length?'\n'+dumpCollections(c.children,depth+1):''}`).join('\n')}
 async function show(d){
+ if(device!==d)workingReport=null;
  device=d; const model=MODELS[d.productId]||'Unknown SteelSeries device';
  $('hero').classList.add('connected'); $('title').textContent=model;
  $('subtitle').textContent='Detected. Open the Warmup Daemon tab to run the scheduled color cycle.';
@@ -160,13 +161,15 @@ async function connect(){
   const filters=Object.keys(MODELS).map(pid=>({vendorId:0x1038,productId:Number(pid)}));
   const found=await navigator.hid.requestDevice({filters});
   if(!found.length){rows([['Status','No device selected','warn']]);return}
-  await found[0].open(); await show(found[0]);
+  const picked=pickDevice(found);
+  logDaemon(`requestDevice returned ${found.length} HID entr${found.length===1?'y':'ies'}, picked one with ${reportCandidates(picked).length} vendor output report(s)`);
+  await picked.open(); await show(picked);
  }catch(e){rows([['Status','Error','bad'],['Message',e.message]]);$('raw').textContent=String(e.stack||e)}
 }
 $('connect').onclick=connect;
 $('support').textContent=('hid' in navigator)?'WebHID available in this browser.':'WebHID not available here. Use desktop Chrome or Edge.';
 if('hid' in navigator){
- navigator.hid.getDevices().then(async ds=>{const d=ds.find(x=>MODELS[x.productId]);if(d){try{await d.open()}catch{} await show(d)}});
+ navigator.hid.getDevices().then(async ds=>{const list=ds.filter(x=>MODELS[x.productId]);if(list.length){const d=pickDevice(list);try{await d.open()}catch{} await show(d)}});
  navigator.hid.addEventListener('connect',e=>{if(MODELS[e.device.productId])show(e.device)});
  navigator.hid.addEventListener('disconnect',e=>{
   if(device===e.device){stopDaemon(false);$('hero').classList.remove('connected');$('title').textContent='Please connect device';rows([['Status','Disconnected','warn']]);updateDaemonPanel()}
@@ -174,31 +177,56 @@ if('hid' in navigator){
 }
 
 /* ---------- HID color writes ---------- */
-function outputReportBytes(d){
- let best=0;
- const walk=(cols,vendor)=>{
+function reportCandidates(d){
+ const found=[];
+ const walk=(cols,usagePage)=>{
   for(const c of cols){
-   const isVendor=vendor||c.usagePage===0xFFC0;
-   for(const r of c.outputReports){
-    if(r.reportId!==0)continue;
-    const bytes=Math.ceil(reportBits(r)/8);
-    if(isVendor&&bytes>best)best=bytes;
-   }
-   walk(c.children||[],isVendor);
+   const page=c.usagePage||usagePage;
+   if(page>=0xFF00)
+    for(const r of c.outputReports)
+     found.push({reportId:r.reportId,bytes:Math.ceil(reportBits(r)/8),usagePage:page});
+   walk(c.children||[],page);
   }
  };
- walk(d.collections,false);
- if(best)return best;
- return d.productId===0x1814?31:32;
+ walk(d.collections,0);
+ const seen=new Set(),unique=[];
+ for(const c of found){
+  const key=c.reportId+'/'+c.bytes+'/'+c.usagePage;
+  if(!seen.has(key)&&c.bytes>0){seen.add(key);unique.push(c)}
+ }
+ unique.sort((a,b)=>(b.usagePage===0xFFC0)-(a.usagePage===0xFFC0));
+ return unique;
 }
+function pickDevice(list){
+ const score=d=>reportCandidates(d).length*10+d.collections.length;
+ return [...list].sort((a,b)=>score(b)-score(a))[0];
+}
+let workingReport=null;
 async function sendColor(hexStr){
  if(!device||!device.opened)return false;
  const r=parseInt(hexStr.slice(0,2),16),g=parseInt(hexStr.slice(2,4),16),b=parseInt(hexStr.slice(4,6),16);
  const cmd=device.productId===0x1814?[0x05,0x00,r,g,b]:[0x05,0x00,0x00,r,g,b,0x64];
- const payload=new Uint8Array(Math.max(outputReportBytes(device),cmd.length));
- payload.set(cmd);
- await device.sendReport(0,payload);
- return true;
+ let candidates=reportCandidates(device);
+ if(!candidates.length)
+  candidates=[31,32,64].map(bytes=>({reportId:0,bytes,usagePage:0}));
+ if(workingReport)
+  candidates=[workingReport,...candidates.filter(c=>c!==workingReport)];
+ const errors=[];
+ for(const c of candidates){
+  try{
+   const payload=new Uint8Array(Math.max(c.bytes,cmd.length));
+   payload.set(cmd);
+   await device.sendReport(c.reportId,payload);
+   if(workingReport!==c){
+    workingReport=c;
+    logDaemon(`HID write OK: usagePage ${hex(c.usagePage)} reportId ${c.reportId} ${c.bytes} bytes`);
+   }
+   return true;
+  }catch(e){
+   errors.push(`usagePage ${hex(c.usagePage)} reportId ${c.reportId} ${c.bytes}B: ${e.name||''} ${e.message}`);
+  }
+ }
+ throw new Error(errors.join(' | ')||'no vendor output report found');
 }
 
 /* ---------- schedule ---------- */
