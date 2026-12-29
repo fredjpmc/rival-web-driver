@@ -38,20 +38,48 @@ Not affiliated with SteelSeries or ATK.
 The daemon ticks every 20 ms, writes HID only when the color changes (fade
 phase only, nothing during hold or outside schedule), and updates the DOM
 only when displayed values change. Expected cost is well under 1% of one
-core. To verify on Windows, paste this whole block into PowerShell; it
-updates in place every second, Ctrl+C to stop. It measures all Chrome
-processes together (PowerShell cannot see per-tab CPU; use Chrome's Shift+Esc
-Task Manager for that). Compare the total with the daemon stopped vs running;
-the difference is the daemon cost.
+core.
+
+PowerShell cannot see which Chrome renderer process belongs to which tab:
+command lines show the process type (`renderer`, `gpu-process`, etc.) but not
+the tab title or URL. Two ways to pinpoint the driver tab:
+
+1. Chrome's own Task Manager (Shift+Esc) lists tabs by title with CPU and
+   PID. That is the only direct per-tab view.
+2. Run the driver in a dedicated Chrome profile, so every process of that
+   instance belongs to the driver alone:
+
+   ```powershell
+   & "$env:ProgramFiles\Google\Chrome\Application\chrome.exe" `
+       --user-data-dir="$env:TEMP\rival-driver-profile" `
+       --app=https://rival-web-driver.vercel.app
+   ```
+
+   The monitor script below auto-detects that profile (command line contains
+   `rival-driver-profile`) and then measures only those processes. Without
+   it, the script labels process types and reports all-Chrome and
+   renderer-only totals; compare daemon stopped vs running, the difference
+   is the daemon cost.
+
+Paste the whole block into PowerShell; it updates in place every second,
+Ctrl+C to stop:
 
 ```powershell
 $cores = [Environment]::ProcessorCount
 function Snap {
+    $procs = Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" `
+        -ErrorAction SilentlyContinue
+    $dedicated = @($procs | Where-Object { $_.CommandLine -like '*rival-driver-profile*' })
+    $use = if ($dedicated.Count) { $dedicated } else { $procs }
     $h = @{}
-    Get-Process chrome -ErrorAction SilentlyContinue | ForEach-Object {
-        try { $h[$_.Id] = $_.TotalProcessorTime.TotalSeconds } catch {}
+    foreach ($p in $use) {
+        $type = if ($p.CommandLine -match '--type=([a-z-]+)') { $Matches[1] } else { 'browser' }
+        try {
+            $cpu = (Get-Process -Id $p.ProcessId -ErrorAction Stop).TotalProcessorTime.TotalSeconds
+            $h[$p.ProcessId] = [pscustomobject]@{ Cpu = $cpu; Type = $type }
+        } catch {}
     }
-    $h
+    [pscustomobject]@{ Map = $h; Dedicated = [bool]$dedicated.Count }
 }
 $prev = Snap
 $sw = [Diagnostics.Stopwatch]::StartNew()
@@ -60,18 +88,24 @@ while ($true) {
     Start-Sleep -Milliseconds 1000
     $elapsed = $sw.Elapsed.TotalSeconds; $sw.Restart()
     $cur = Snap
-    $rows = foreach ($id in $cur.Keys) {
-        if ($prev.ContainsKey($id)) {
-            [pscustomobject]@{ Pid = $id; Cpu1Core = ($cur[$id] - $prev[$id]) / $elapsed * 100 }
+    $rows = foreach ($id in $cur.Map.Keys) {
+        if ($prev.Map.ContainsKey($id)) {
+            [pscustomobject]@{
+                Pid = $id; Type = $cur.Map[$id].Type
+                Cpu1Core = ($cur.Map[$id].Cpu - $prev.Map[$id].Cpu) / $elapsed * 100
+            }
         }
     }
     $prev = $cur
     $total = ($rows | Measure-Object Cpu1Core -Sum).Sum
+    $renderers = ($rows | Where-Object Type -eq 'renderer' |
+        Measure-Object Cpu1Core -Sum).Sum
+    $scope = if ($cur.Dedicated) { 'dedicated driver profile' } else { 'all Chrome' }
     [Console]::SetCursorPosition(0, 0)
-    "{0}  Chrome total: {1:N2}% of 1 core  ({2:N2}% of all {3} cores)  procs: {4}   " -f `
-        (Get-Date -Format 'HH:mm:ss'), $total, ($total / $cores), $cores, $cur.Count
-    $rows | Sort-Object Cpu1Core -Descending | Select-Object -First 5 | ForEach-Object {
-        "  PID {0,-6} {1,6:N2}% of 1 core   " -f $_.Pid, $_.Cpu1Core
+    "{0}  [{1}] total {2:N2}% of 1 core ({3:N2}% of all {4} cores), renderers {5:N2}%, procs {6}   " -f `
+        (Get-Date -Format 'HH:mm:ss'), $scope, $total, ($total / $cores), $cores, $renderers, $cur.Map.Count
+    $rows | Sort-Object Cpu1Core -Descending | Select-Object -First 6 | ForEach-Object {
+        "  PID {0,-6} {1,-12} {2,6:N2}% of 1 core   " -f $_.Pid, $_.Type, $_.Cpu1Core
     }
 }
 ```
