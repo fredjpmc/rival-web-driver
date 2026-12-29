@@ -1,4 +1,7 @@
 PS P:\> .\monitor-cpu.ps1 -ProcessId 10972 -Seconds 30
-17:10:06  PID 10972 (chrome)  now 0.00% of 1 core (0.00% of all 20)  avg 0.93%  max 4.67%  30/30s
-17:10:06  Done: PID 10972 (chrome), 30 samples, avg 0.93% of 1 core, max 4.67%.
+17:14:26  PID 10972 (chrome)  now 0.00% of 1 core (0.00% of all 20)  avg 0.52%  max 3.11%  30/30s
+17:14:26  Done: PID 10972 (chrome), 30 samples, avg 0.52% of 1 core, max 3.11%.
+PS P:\> date
+Tue Dec 29 17:14:49     2026
 PS P:\>
+
