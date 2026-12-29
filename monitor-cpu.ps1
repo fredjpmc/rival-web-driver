@@ -12,7 +12,6 @@ $sw = [Diagnostics.Stopwatch]::StartNew()
 $total = [Diagnostics.Stopwatch]::StartNew()
 $samples = @()
 
-Clear-Host
 while ($total.Elapsed.TotalSeconds -lt $Seconds) {
     Start-Sleep -Milliseconds $IntervalMs
     $elapsed = $sw.Elapsed.TotalSeconds; $sw.Restart()
@@ -28,10 +27,10 @@ while ($total.Elapsed.TotalSeconds -lt $Seconds) {
     $samples += $pct1
     $avg = ($samples | Measure-Object -Average).Average
     $max = ($samples | Measure-Object -Maximum).Maximum
-    [Console]::SetCursorPosition(0, 0)
-    "{0}  PID {1} ({2})  now {3:N2}% of 1 core ({4:N2}% of all {5})  avg {6:N2}%  max {7:N2}%  {8:N0}/{9}s   " -f `
+    $line = "{0}  PID {1} ({2})  now {3:N2}% of 1 core ({4:N2}% of all {5})  avg {6:N2}%  max {7:N2}%  {8:N0}/{9}s   " -f `
         (Get-Date -Format 'HH:mm:ss'), $ProcessId, $name, $pct1, ($pct1 / $cores), `
         $cores, $avg, $max, $total.Elapsed.TotalSeconds, $Seconds
+    Write-Host ("`r" + $line) -NoNewline
 }
 
 if ($samples.Count) {

@@ -90,7 +90,6 @@ function Snap {
 }
 $prev = Snap
 $sw = [Diagnostics.Stopwatch]::StartNew()
-Clear-Host
 while ($true) {
     Start-Sleep -Milliseconds 1000
     $elapsed = $sw.Elapsed.TotalSeconds; $sw.Restart()
@@ -108,11 +107,9 @@ while ($true) {
     $renderers = ($rows | Where-Object Type -eq 'renderer' |
         Measure-Object Cpu1Core -Sum).Sum
     $scope = if ($cur.Dedicated) { 'dedicated driver profile' } else { 'all Chrome' }
-    [Console]::SetCursorPosition(0, 0)
-    "{0}  [{1}] total {2:N2}% of 1 core ({3:N2}% of all {4} cores), renderers {5:N2}%, procs {6}   " -f `
-        (Get-Date -Format 'HH:mm:ss'), $scope, $total, ($total / $cores), $cores, $renderers, $cur.Map.Count
-    $rows | Sort-Object Cpu1Core -Descending | Select-Object -First 6 | ForEach-Object {
-        "  PID {0,-6} {1,-12} {2,6:N2}% of 1 core   " -f $_.Pid, $_.Type, $_.Cpu1Core
-    }
+    $top = $rows | Sort-Object Cpu1Core -Descending | Select-Object -First 1
+    $line = "{0}  [{1}] total {2:N2}% of 1 core ({3:N2}% of all {4} cores), renderers {5:N2}%, procs {6}, top PID {7} {8} {9:N2}%   " -f `
+        (Get-Date -Format 'HH:mm:ss'), $scope, $total, ($total / $cores), $cores, $renderers, $cur.Map.Count, $top.Pid, $top.Type, $top.Cpu1Core
+    Write-Host ("`r" + $line) -NoNewline
 }
 ```
